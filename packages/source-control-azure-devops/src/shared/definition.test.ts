@@ -232,3 +232,47 @@ describe("Azure DevOps issue scope", () => {
     ).toBeNull();
   });
 });
+
+describe("Azure DevOps media URLs", () => {
+  const media = (url: string) => definition.mediaUrl?.(new URL(url)) ?? null;
+
+  it("claims pull request and work item attachments, which only load signed in", () => {
+    expect(
+      media(
+        "https://dev.azure.com/acme/0f8fad5b-d9cb-469f-a165-70867728950e/_apis/git/repositories/7c9e6679-7425-40de-944b-e07fc1f90ae7/pullRequests/914/attachments/parcel%20map.png?api-version=7.1",
+      ),
+    ).toEqual({
+      fetchUrl:
+        "https://dev.azure.com/acme/0f8fad5b-d9cb-469f-a165-70867728950e/_apis/git/repositories/7c9e6679-7425-40de-944b-e07fc1f90ae7/pullRequests/914/attachments/parcel%20map.png",
+      fileName: "parcel map.png",
+    });
+    expect(
+      media(
+        "https://ACME.visualstudio.com/Platform/_apis/git/repositories/t3code/pullrequests/9/attachments/a.gif",
+      ),
+    ).toEqual({
+      fetchUrl:
+        "https://acme.visualstudio.com/Platform/_apis/git/repositories/t3code/pullrequests/9/attachments/a.gif",
+      fileName: "a.gif",
+    });
+    expect(
+      media(
+        "https://dev.azure.com/acme/Platform/_apis/wit/attachments/0f8fad5b-d9cb-469f-a165-70867728950e?fileName=shot.png&download=true",
+      ),
+    ).toEqual({
+      fetchUrl:
+        "https://dev.azure.com/acme/Platform/_apis/wit/attachments/0f8fad5b-d9cb-469f-a165-70867728950e?fileName=shot.png",
+      fileName: "shot.png",
+      immutable: true,
+    });
+    for (const url of [
+      "http://dev.azure.com/acme/p/_apis/git/repositories/r/pullRequests/1/attachments/a.png",
+      "https://dev.azure.com:8443/acme/p/_apis/git/repositories/r/pullRequests/1/attachments/a.png",
+      "https://dev.azure.com.evil.test/acme/p/_apis/git/repositories/r/pullRequests/1/attachments/a.png",
+      "https://tfs.acme.test/acme/p/_apis/git/repositories/r/pullRequests/1/attachments/a.png",
+      "https://dev.azure.com/acme/p/_git/r/pullrequest/1",
+      "https://dev.azure.com/acme/p/_apis/git/repositories/r/pullRequests/1/attachments/",
+    ])
+      expect(media(url), url).toBeNull();
+  });
+});
